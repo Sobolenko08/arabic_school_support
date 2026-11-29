@@ -151,7 +151,7 @@ label.lbl{display:block;font-weight:600;margin:16px 2px 8px;font-size:14px}
 /* ───── Telegram SDK ───── */
 const tg = window.Telegram && Telegram.WebApp;
 const inTG = !!(tg && tg.initData);
-const SUPPORT = 'https://t.me/arabic_school_support'; // ← замените на чат поддержки школы
+let SUPPORT = 'https://t.me/arabic_school_support'; // ← замените на чат поддержки школы
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hapt = {
@@ -226,31 +226,67 @@ $('#ctaBtn').addEventListener('click', () => cta.handler && cta.handler());
 const day0 = new Date(); day0.setHours(0, 0, 0, 0);
 const addDays = n => { const d = new Date(day0); d.setDate(d.getDate() + n); return d; };
 const fmtD = (d, o) => d.toLocaleDateString('ru-RU', o);
-const iso = d => d.toISOString().slice(0, 10);
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-const SUB = { name: 'Арабский язык: 8 занятий', ar: 'العربية للمبتدئين', total: 8, left: 5, expires: addDays(34) };
-const LESSONS = [
+let SUB = { name: 'Арабский язык: 8 занятий', ar: 'العربية للمبتدئين', total: 8, left: 5, expires: addDays(34) };
+let LESSONS = [
   { id: 'l1', d: 2, t: '18:00', title: 'Глагол в прошедшем времени', ar: 'الفعل الماضي', fmt: 'Индивидуально', who: 'Амина-ханум' },
   { id: 'l2', d: 5, t: '19:30', title: 'Чтение: слитное написание букв', ar: 'القراءة والكتابة', fmt: 'Мини-группа', who: 'Юсуф-устаз' },
   { id: 'l3', d: 9, t: '18:00', title: 'Диалоги: знакомство и семья', ar: 'المحادثة', fmt: 'Индивидуально', who: 'Амина-ханум' }
 ];
-const FORMATS = [
+let FORMATS = [
   { id: 'individual', name: 'Индивидуально', ar: 'فردي', note: '55 минут · гибкий график, темп под вас' },
   { id: 'group', name: 'В мини-группе', ar: 'جماعي', note: '60 минут · 3–5 человек, практика в диалогах' },
   { id: 'trial', name: 'Пробный урок', ar: 'تجريبي', note: '30 минут · бесплатно, определим уровень' }
 ];
-const REASONS = ['Заболел(а)', 'Работа или учёба', 'Семейные обстоятельства', 'Поездка', 'Другая причина'];
-const WINDOWS = ['Утро 9–12', 'День 12–17', 'Вечер 17–21', 'Выходные'];
-const LEVELS = [['المستوى الأول', 'Уровень 1'], ['المستوى الثاني', 'Уровень 2'], ['القرآن والتجويد', 'Таджвид']];
-const TIMES = ['10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
-const taken = (di, ti) => ((di * 7 + ti * 3 + 5) % 5) < 2; // демо-занятость; в продакшене — запрос к API
-const FAQ = [
+let REASONS = ['Заболел(а)', 'Работа или учёба', 'Семейные обстоятельства', 'Поездка', 'Другая причина'];
+let WINDOWS = ['Утро 9–12', 'День 12–17', 'Вечер 17–21', 'Выходные'];
+let LEVELS = [['المستوى الأول', 'Уровень 1'], ['المستوى الثاني', 'Уровень 2'], ['القرآن والتجويد', 'Таджвид']];
+let TIMES = ['10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+let BLOCKED = new Set(), OFFDAYS = [];
+const taken = (di, ti) => { const d = addDays(di + 1); return OFFDAYS.includes(d.getDay()) || BLOCKED.has(iso(d) + ' ' + TIMES[ti]); };
+let FAQ = [
   { q: 'Как проходят уроки?', a: '<p>Онлайн в Zoom или Telegram-видео. Урок строится так: короткое повторение, новый материал, практика речи и письма, домашнее задание. Запись урока остаётся у вас в чате.</p>' },
   { q: 'Что нужно для старта?', a: '<ul><li>Телефон или компьютер с камерой и наушниками</li><li>Тетрадь в линейку для письма</li><li>15 минут в день на повторение</li></ul>' },
   { q: 'Нужно ли знать алфавит заранее?', a: '<p>Нет. Если вы начинаете с нуля, мы пройдём алфавит на первых занятиях. Пробный урок поможет определить уровень.</p>' },
   { q: 'Правила переноса', a: '<ul><li>Перенос бесплатный, если запрос отправлен не позже чем за 12 часов до начала</li><li>Позднее занятие списывается из абонемента</li><li>Один урок можно переносить не более двух раз</li></ul>' },
   { q: 'Что происходит, когда абонемент заканчивается?', a: '<p>Неиспользованные занятия сгорают после даты окончания. За 7 дней мы напомним вам и предложим продлить или заморозить абонемент.</p>' }
 ];
+
+/* ───── Data source: server (API) or local demo ───── */
+const API_ON = document.querySelector('meta[name=api-base]'), API = API_ON ? API_ON.content.replace(/\/$/, '') : '';
+const DKEY = 'school_db';
+let SCH = { nameAr: 'مدرسة اللغة العربية', about: 'Живой арабский от алфавита до свободной речи. Небольшие группы, внимательные преподаватели, план под вашу цель.' };
+const api = (p, o = {}) => fetch(API + p, { ...o, headers: { 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '' } }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const localDB = () => { try { return JSON.parse(localStorage.getItem(DKEY)); } catch (e) { return null; } };
+const pd = x => new Date(x + 'T00:00:00');
+const fmtA = t => { let h = '', ul = false; String(t).split('\n').forEach(l => { const li = l.startsWith('- '); if (li && !ul) { h += '<ul>'; ul = true; } if (!li && ul) { h += '</ul>'; ul = false; } h += li ? '<li>' + esc(l.slice(2)) + '</li>' : (l.trim() ? '<p>' + esc(l) + '</p>' : ''); }); return h + (ul ? '</ul>' : ''); };
+async function loadDB() {
+  let db = null;
+  try { db = API_ON ? await api('/api/public') : localDB(); } catch (e) { toast('Нет связи с сервером'); }
+  if (db) applyDB(db);
+}
+function applyDB(db) {
+  const sc = db.school || {};
+  SUPPORT = sc.support || SUPPORT; SCH = { nameAr: sc.nameAr || SCH.nameAr, about: sc.about ?? SCH.about };
+  if (db.formats?.length) FORMATS = db.formats;
+  if (db.reasons?.length) REASONS = db.reasons;
+  if (db.windows?.length) WINDOWS = db.windows;
+  if (db.levels?.length) LEVELS = db.levels.map(l => l.split('|').map(x => x.trim()));
+  if (db.faq?.length) FAQ = db.faq.map(f => ({ q: f.q, a: fmtA(f.a) }));
+  const sl = db.slots || {};
+  if (sl.times?.length) TIMES = sl.times;
+  OFFDAYS = sl.offDays || []; BLOCKED = new Set(sl.blocked || []);
+  (db.requests || []).forEach(r => { if (r.type === 'booking' && r.status !== 'declined') BLOCKED.add(r.date + ' ' + r.time); });
+  const me = db.me || db.students?.[String(tg?.initDataUnsafe?.user?.id || 'demo')] || (API_ON ? null : db.students?.demo);
+  if (me) {
+    const u = me.sub || {};
+    SUB = { name: u.name || 'Абонемент', ar: u.ar || '', total: +u.total || 0, left: +u.left || 0, expires: u.expires ? pd(u.expires) : day0 };
+    LESSONS = (me.lessons || []).filter(l => pd(l.date) >= day0).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+      .map((l, i) => ({ id: l.id || 'x' + i, d: Math.round((pd(l.date) - day0) / 864e5), t: l.time, title: l.title, ar: l.ar || '', fmt: l.fmt || '', who: l.who || '' }));
+  } else if (API_ON) { SUB = { name: 'Абонемент не оформлен', ar: '', total: 1, left: 0, expires: day0 }; LESSONS = []; }
+  if (db.isAdmin) { const h = $('header .ar'); h.removeAttribute('dir'); h.innerHTML = '<a href="admin.html" style="color:var(--gold);text-decoration:none;font:600 13px var(--sans)">Панель</a>'; }
+}
 
 /* ───── State ───── */
 const S = { tab: 'home', requests: {}, bk: { fmt: null, day: null, slot: null, note: '' }, openFaq: 0, rs: null };
@@ -301,8 +337,8 @@ function viewFaq() {
   const acc = FAQ.map((f, i) => `<div class="card acc" data-open="${S.openFaq === i}">
       <button data-act="faq" data-i="${i}" aria-expanded="${S.openFaq === i}"><span>${f.q}</span><span class="ic">+</span></button>
       <div class="body"><div>${f.a}</div></div></div>`).join('');
-  return `<section class="card hero"><span class="ar" dir="rtl" lang="ar">مدرسة اللغة العربية</span>
-      <p class="muted" style="margin:6px 0 0">Живой арабский от алфавита до свободной речи. Небольшие группы, внимательные преподаватели, план под вашу цель.</p>
+  return `<section class="card hero"><span class="ar" dir="rtl" lang="ar">${esc(SCH.nameAr)}</span>
+      <p class="muted" style="margin:6px 0 0">${esc(SCH.about)}</p>
       <div class="levels">${lv}</div></section>
     <h2>Частые вопросы</h2>${acc}
     <button class="btn em block" data-act="support" style="margin-top:6px">Написать в поддержку</button>`;
@@ -328,23 +364,22 @@ function updateBookCta() {
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2200); }
 
 function deliver(payload, title, text) {
-  const json = JSON.stringify(payload);
-  if (inTG) {
-    try { hapt.ok(); tg.sendData(json); return; } catch (e) { hapt.err(); toast('Не удалось отправить. Попробуйте ещё раз'); return; }
-  }
-  // Вне Telegram: экран подтверждения
-  hapt.ok();
-  $('#done').innerHTML = `<div class="check">✓</div><h2 style="margin-top:0">${title}</h2>
-    <p class="muted">${text}<br>Вы открыли приложение вне Telegram, поэтому заявка не отправлена автоматически. Откройте мини-приложение из чата со школой или перешлите данные куратору.</p>
-    <pre>${esc(JSON.stringify(payload, null, 2))}</pre>
-    <button class="btn em block" data-act="closeDone" style="margin-top:12px">Понятно</button>`;
-  $('#doneWrap').classList.add('show');
-  cta.hide();
+  const done = (msg, showJson) => {
+    hapt.ok();
+    $('#done').innerHTML = `<div class="check">✓</div><h2 style="margin-top:0">${title}</h2><p class="muted">${text}<br>${msg}</p>${showJson ? `<pre>${esc(JSON.stringify(payload, null, 2))}</pre>` : ''}<button class="btn em block" data-act="closeDone" style="margin-top:12px">Понятно</button>`;
+    $('#doneWrap').classList.add('show'); cta.hide();
+  };
+  const fail = () => { hapt.err(); toast('Не удалось отправить. Попробуйте ещё раз'); };
+  if (API_ON) { api('/api/request', { method: 'POST', body: JSON.stringify(payload) }).then(() => done('Преподаватель ответит вам в Telegram.')).catch(fail); return; }
+  if (inTG) { try { tg.sendData(JSON.stringify(payload)); } catch (e) { fail(); } return; }
+  const db = localDB() || {}; (db.requests = db.requests || []).push({ ...payload, id: Date.now().toString(36), status: 'new' });
+  try { localStorage.setItem(DKEY, JSON.stringify(db)); } catch (e) {}
+  done('Демо-режим: заявка сохранена в этом браузере и видна в панели преподавателя.', true);
 }
 
 function submitBooking() {
   const b = S.bk, f = FORMATS.find(x => x.id === b.fmt), d = addDays(b.day + 1);
-  const payload = { type: 'booking', format: f.name, date: iso(d), time: b.slot, comment: b.note.trim(), user: tg?.initDataUnsafe?.user?.id || null, sentAt: new Date().toISOString() };
+  const payload = { type: 'booking', format: f.name, date: iso(d), time: b.slot, comment: b.note.trim(), user: tg?.initDataUnsafe?.user?.id || null, name: tg?.initDataUnsafe?.user?.first_name || '', sentAt: new Date().toISOString() };
   deliver(payload, 'Заявка готова', `${f.name}, ${fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${b.slot}.`);
 }
 
@@ -367,7 +402,7 @@ function updateRsCta() {
 function closeSheet() { $('#sheetWrap').classList.remove('show'); S.rs = null; S.tab === 'book' ? updateBookCta() : cta.hide(); }
 function submitReschedule() {
   const r = S.rs, l = LESSONS.find(x => x.id === r.id);
-  const payload = { type: 'reschedule', lessonId: l.id, lesson: l.title, date: iso(addDays(l.d)), time: l.t, reason: r.reason, window: r.window, user: tg?.initDataUnsafe?.user?.id || null, sentAt: new Date().toISOString() };
+  const payload = { type: 'reschedule', lessonId: l.id, lesson: l.title, date: iso(addDays(l.d)), time: l.t, reason: r.reason, window: r.window, user: tg?.initDataUnsafe?.user?.id || null, name: tg?.initDataUnsafe?.user?.first_name || '', sentAt: new Date().toISOString() };
   S.requests[l.id] = { reason: r.reason, window: r.window };
   store.set('requests', S.requests);
   $('#sheetWrap').classList.remove('show');
@@ -410,6 +445,7 @@ function keepScroll(centerDay) {
   const [req, draft] = await Promise.all([store.get('requests'), store.get('draft')]);
   if (req) S.requests = req;
   if (draft && draft.fmt !== undefined) S.bk = Object.assign(S.bk, draft);
+  await loadDB();
   render();
 })();
 })();

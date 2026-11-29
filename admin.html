@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Панель преподавателя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06100d;--ink:#eef4f0;--mute:#93a79d;--em:#25c796;--em-d:#0f7f60;--gold:#e0b95c;--warn:#f08a6c;--glass:rgba(255,255,255,.055);--glass-b:rgba(255,255,255,.11);--sat:0px;--sab:0px;
+--serif:"Cormorant Garamond",Georgia,serif;--sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;--ar:"Amiri","Noto Naskh Arabic",serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+body{background:radial-gradient(120% 60% at 90% -10%,rgba(37,199,150,.2),transparent 60%),radial-gradient(90% 50% at -10% 30%,rgba(224,185,92,.1),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{max-width:640px;margin:0 auto;padding:calc(max(env(safe-area-inset-top,0px),var(--sat)) + 14px) 16px calc(max(env(safe-area-inset-bottom,0px),var(--sab)) + 100px)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+header h1{font:700 26px/1.1 var(--serif);margin:0}header a{color:var(--gold);font-size:13px;font-weight:600;text-decoration:none}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:16px;background:rgba(10,22,18,.8);border:1px solid var(--glass-b);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin-bottom:14px;position:sticky;top:max(env(safe-area-inset-top,0px),var(--sat));z-index:5}
+.tabs button{padding:10px 2px;border-radius:12px;font-weight:600;font-size:12.5px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:linear-gradient(135deg,var(--em),var(--em-d));color:#04130d}
+h2{font:700 21px/1.2 var(--serif);margin:18px 2px 8px}
+.card{background:var(--glass);border:1px solid var(--glass-b);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:var(--mute);font-size:13px}.empty{text-align:center;color:var(--mute);padding:26px 8px}
+.chip{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid}
+.chip.em{color:#7be8c3;background:rgba(37,199,150,.14);border-color:rgba(37,199,150,.3)}
+.chip.gold{color:var(--gold);background:rgba(224,185,92,.14);border-color:rgba(224,185,92,.3)}
+.chip.warn{color:var(--warn);background:rgba(240,138,108,.14);border-color:rgba(240,138,108,.3)}
+.btn{padding:10px 14px;border-radius:12px;font-weight:700;font-size:13.5px;transition:transform .15s}.btn:active{transform:scale(.97)}
+.btn.sm{padding:7px 11px;font-size:12.5px}.btn.block{display:block;width:100%;padding:13px}
+.btn.ghost{border:1px solid var(--glass-b);background:rgba(255,255,255,.05)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#b78d33);color:#1c1403}
+.btn.em{background:linear-gradient(135deg,var(--em),var(--em-d));color:#04130d}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.f{display:block;margin-bottom:10px}.f>span,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin:0 2px 4px}
+input,textarea,select{width:100%;border-radius:12px;border:1px solid var(--glass-b);background:rgba(0,0,0,.28);padding:10px 12px;outline:none;color-scheme:dark}
+input:focus,textarea:focus,select:focus{border-color:var(--em)}
+.acts input,.acts select{flex:1 1 120px;width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{padding:8px 13px;border-radius:12px;border:1px solid var(--glass-b);background:var(--glass);font-weight:600}
+.opt[aria-pressed=true]{background:rgba(37,199,150,.2);border-color:var(--em);color:#9af0d3}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(max(env(safe-area-inset-bottom,0px),var(--sab)) + 12px);background:linear-gradient(transparent,rgba(6,16,13,.96) 40%);z-index:10}
+#bar .btn{max-width:608px;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--sab)) + 84px);transform:translate(-50%,20px);background:rgba(20,40,32,.96);border:1px solid var(--glass-b);padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Панель преподавателя</h1><a href="index.html">К приложению</a></header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="v"></main>
+</div>
+<div id="bar"><button class="btn gold block" id="sv" disabled>Сохранить изменения</button></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+'use strict';
+const tg = window.Telegram && Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); }
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API_ON = document.querySelector('meta[name=api-base]'), API = API_ON ? API_ON.content.replace(/\/$/, '') : '';
+const api = (p, o = {}) => fetch(API + p, { ...o, headers: { 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '' } }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const KEY = 'school_db';
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const get = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+const set = (o, p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((a, x) => a[x], o)[l] = v; };
+const ask = (t, fn) => tg?.showConfirm ? tg.showConfirm(t, ok => ok && fn()) : (confirm(t) && fn());
+const hap = () => tg?.HapticFeedback?.notificationOccurred('success');
+
+const DEF = {
+  school: { nameAr: 'مدرسة اللغة العربية', about: 'Живой арабский от алфавита до свободной речи. Небольшие группы, внимательные преподаватели, план под вашу цель.', support: 'https://t.me/arabic_school_support' },
+  formats: [
+    { id: 'individual', name: 'Индивидуально', ar: 'فردي', note: '55 минут · гибкий график, темп под вас' },
+    { id: 'group', name: 'В мини-группе', ar: 'جماعي', note: '60 минут · 3–5 человек, практика в диалогах' },
+    { id: 'trial', name: 'Пробный урок', ar: 'تجريبي', note: '30 минут · бесплатно, определим уровень' }],
+  reasons: ['Заболел(а)', 'Работа или учёба', 'Семейные обстоятельства', 'Поездка', 'Другая причина'],
+  windows: ['Утро 9–12', 'День 12–17', 'Вечер 17–21', 'Выходные'],
+  levels: ['المستوى الأول | Уровень 1', 'المستوى الثاني | Уровень 2', 'القرآن والتجويد | Таджвид'],
+  slots: { times: ['10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'], offDays: [5], blocked: [] },
+  faq: [
+    { q: 'Как проходят уроки?', a: 'Онлайн в Zoom или Telegram-видео.\nУрок: повторение, новый материал, практика, домашнее задание.' },
+    { q: 'Что нужно для старта?', a: '- Телефон или компьютер с камерой и наушниками\n- Тетрадь в линейку\n- 15 минут в день на повторение' },
+    { q: 'Правила переноса', a: '- Перенос бесплатный не позднее чем за 12 часов\n- Позднее занятие списывается из абонемента\n- Один урок можно переносить не более двух раз' }],
+  students: { demo: { name: 'Демо-ученик', sub: { name: 'Арабский язык: 8 занятий', ar: 'العربية للمبتدئين', total: 8, left: 5, expires: plus(34) },
+    lessons: [{ id: 'l1', date: plus(2), time: '18:00', title: 'Глагол в прошедшем времени', ar: 'الفعل الماضي', fmt: 'Индивидуально', who: 'Амина-ханум' }] } },
+  requests: []
+};
+let db, tab = 'req', stu = null, dirty = false;
+
+const mark = () => { dirty = true; $('#sv').disabled = false; };
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2200); }
+const inp = (p, l, type = 'text', dir = '') => `<label class="f"><span>${l}</span><input data-p="${p}" type="${type}" ${dir ? `dir="${dir}"` : ''} value="${esc(get(db, p))}"></label>`;
+const ta = (p, l, r = 3) => `<label class="f"><span>${l}</span><textarea data-p="${p}" rows="${r}">${esc(get(db, p))}</textarea></label>`;
+const lines = (p, l, r = 4) => `<label class="f"><span>${l}</span><textarea data-l="${p}" rows="${r}">${esc((get(db, p) || []).join('\n'))}</textarea></label>`;
+const DAYS = [1, 2, 3, 4, 5, 6, 0], DN = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const ST = { new: ['Новая', 'gold'], confirmed: ['Подтверждена', 'em'], declined: ['Отклонена', 'warn'] };
+
+const views = {
+  req() {
+    const R = [...db.requests].reverse();
+    if (!R.length) return '<div class="empty">Заявок пока нет. Они появятся здесь, когда ученики отправят запись или запрос на перенос.</div>';
+    return R.map(r => {
+      const [st, c] = ST[r.status] || ST.new, bk = r.type === 'booking';
+      return `<div class="card"><div class="row"><b>${bk ? 'Запись: ' + esc(r.format) : 'Перенос: ' + esc(r.lesson)}</b><span class="chip ${c}">${st}</span></div>
+      <div class="muted">${esc(r.name || 'Без имени')}, ID ${esc(r.user || 'нет')}</div>
+      <p style="margin:8px 0">${esc(r.date)} в ${esc(r.time)}${bk ? '' : `<br>Причина: ${esc(r.reason)}<br>Удобное окно: ${esc(r.window)}`}${r.comment ? `<br>«${esc(r.comment)}»` : ''}</p>
+      ${bk ? '' : '<div class="muted" style="margin-bottom:8px">Подтвердив перенос, измените дату урока во вкладке «Ученики».</div>'}
+      <div class="acts"><button class="btn em sm" data-a="rq" data-id="${r.id}" data-s="confirmed">Подтвердить</button>
+      <button class="btn ghost sm" data-a="rq" data-id="${r.id}" data-s="declined">Отклонить</button>
+      ${r.user && !db.students[r.user] ? `<button class="btn ghost sm" data-a="enroll" data-id="${r.id}">В ученики</button>` : ''}
+      <button class="btn ghost sm" data-a="rq" data-id="${r.id}" data-s="delete">Удалить</button></div></div>`;
+    }).join('');
+  },
+  sched() {
+    const s = db.slots;
+    return `<h2>Время занятий</h2><div class="card">${lines('slots.times', 'Слоты в течение дня, по одному в строке (ЧЧ:ММ)', 5)}
+      <div class="lbl">Рабочие дни</div><div class="opts">${DAYS.map(d => `<button class="opt" data-a="day" data-d="${d}" aria-pressed="${!s.offDays.includes(d)}">${DN[d]}</button>`).join('')}</div></div>
+      <h2>Закрытые слоты</h2><div class="card">${s.blocked.map((b, i) => `<div class="row" style="margin-bottom:8px"><span>${esc(b)}</span><button class="btn ghost sm" data-a="unblock" data-i="${i}">Открыть</button></div>`).join('') || '<div class="muted" style="margin-bottom:8px">Закрытых слотов нет.</div>'}
+      <div class="acts"><input type="date" id="bd" min="${plus(0)}"><select id="bt">${s.times.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn gold sm" data-a="block">Закрыть слот</button></div></div>
+      <h2>Форматы обучения</h2>${db.formats.map((f, i) => `<div class="card">${inp(`formats.${i}.name`, 'Название')}${inp(`formats.${i}.ar`, 'Название по-арабски', 'text', 'rtl')}${inp(`formats.${i}.note`, 'Описание')}<button class="btn ghost sm" data-a="delf" data-i="${i}">Удалить формат</button></div>`).join('')}
+      <button class="btn ghost block" data-a="addf">Добавить формат</button>
+      <h2>Причины переноса</h2><div class="card">${lines('reasons', 'По одной в строке')}</div>
+      <h2>Окна для переноса</h2><div class="card">${lines('windows', 'По одной в строке')}</div>`;
+  },
+  stud() {
+    const ids = Object.keys(db.students); if (!stu || !db.students[stu]) stu = ids[0] || null;
+    const s = db.students[stu], p = 'students.' + stu;
+    let h = `<h2>Ученики</h2><div class="opts" style="margin-bottom:12px">${ids.map(i => `<button class="opt" data-a="pick" data-id="${i}" aria-pressed="${i === stu}">${esc(db.students[i].name || i)}</button>`).join('') || '<span class="muted">Пока никого нет</span>'}</div>
+      <div class="card"><b>Новый ученик</b><div class="acts" style="margin-top:8px"><input id="nid" placeholder="Telegram ID" inputmode="numeric"><input id="nn" placeholder="Имя"><button class="btn gold sm" data-a="adds">Добавить</button></div><div class="muted" style="margin-top:6px">ID виден в заявке ученика.</div></div>`;
+    if (!s) return h;
+    return h + `<div class="card">${inp(p + '.name', 'Имя')}${inp(p + '.sub.name', 'Название абонемента')}${inp(p + '.sub.ar', 'Название по-арабски', 'text', 'rtl')}
+      <div class="grid2">${inp(p + '.sub.total', 'Всего занятий', 'number')}<div class="f"><span>Осталось: ${esc(s.sub.left)}</span><div class="acts"><button class="btn ghost sm" data-a="left" data-v="-1">−1</button><button class="btn ghost sm" data-a="left" data-v="1">+1</button></div></div></div>
+      ${inp(p + '.sub.expires', 'Действует до', 'date')}</div>
+      <h2>Уроки ученика</h2>${(s.lessons || []).map((l, i) => { const q = `${p}.lessons.${i}.`; return `<div class="card"><div class="grid2">${inp(q + 'date', 'Дата', 'date')}${inp(q + 'time', 'Время', 'time')}</div>${inp(q + 'title', 'Тема урока')}${inp(q + 'ar', 'Тема по-арабски', 'text', 'rtl')}<div class="grid2">${inp(q + 'fmt', 'Формат')}${inp(q + 'who', 'Преподаватель')}</div><button class="btn ghost sm" data-a="dell" data-i="${i}">Удалить урок</button></div>`; }).join('')}
+      <button class="btn ghost block" data-a="addl">Добавить урок</button>
+      <button class="btn ghost block" data-a="dels" style="margin-top:14px;color:var(--warn)">Удалить ученика</button>`;
+  },
+  school() {
+    return `<h2>О школе</h2><div class="card">${inp('school.nameAr', 'Название по-арабски', 'text', 'rtl')}${ta('school.about', 'Описание на странице «О школе»')}${inp('school.support', 'Ссылка на чат поддержки (https://t.me/...)')}</div>
+      <h2>Уровни и курсы</h2><div class="card">${lines('levels', 'Одна строка на курс: арабское название | русское название')}</div>
+      <h2>Частые вопросы</h2>${db.faq.map((f, i) => `<div class="card">${inp(`faq.${i}.q`, 'Вопрос')}${ta(`faq.${i}.a`, 'Ответ (строка, начинающаяся с «- », станет пунктом списка)', 4)}<div class="acts"><button class="btn ghost sm" data-a="faqup" data-i="${i}">Выше</button><button class="btn ghost sm" data-a="faqdel" data-i="${i}">Удалить</button></div></div>`).join('')}
+      <button class="btn ghost block" data-a="faqadd">Добавить вопрос</button>
+      <h2>Резервная копия</h2><div class="card"><textarea id="bk" rows="4" placeholder="Здесь появится копия всех настроек"></textarea><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-a="exp">Показать копию</button><button class="btn ghost sm" data-a="imp">Загрузить из поля</button></div></div>`;
+  }
+};
+const TABS = { req: 'Заявки', sched: 'Расписание', stud: 'Ученики', school: 'Школа' };
+function render() {
+  const y = scrollY, n = db.requests.filter(r => !r.status || r.status === 'new').length;
+  $('#tabs').innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-t="${k}" aria-selected="${k === tab}">${v}${k === 'req' && n ? ' (' + n + ')' : ''}</button>`).join('');
+  $('#v').innerHTML = views[tab](); scrollTo({ top: y });
+}
+async function save() {
+  const body = JSON.stringify(db);
+  try { if (API_ON) await api('/api/admin', { method: 'PUT', body }); else localStorage.setItem(KEY, body); dirty = false; $('#sv').disabled = true; hap(); toast('Сохранено'); }
+  catch (e) { toast('Не удалось сохранить'); }
+}
+async function reqOp(id, status) {
+  const r = db.requests.find(x => x.id === id); if (!r) return;
+  try { if (API_ON) await api('/api/admin/request', { method: 'POST', body: JSON.stringify({ id, status }) }); } catch (e) { return toast('Нет связи с сервером'); }
+  if (status === 'delete') db.requests = db.requests.filter(x => x !== r); else r.status = status;
+  if (status === 'confirmed' && r.type === 'booking' && db.students[r.user]) {
+    const s = db.students[r.user]; (s.lessons = s.lessons || []).push({ id: 'l' + Date.now().toString(36), date: r.date, time: r.time, title: r.format, ar: '', fmt: r.format, who: '' });
+    toast('Подтверждено, урок добавлен ученику');
+  }
+  await save(); render();
+}
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.p !== undefined) set(db, t.dataset.p, t.type === 'number' ? +t.value : t.value);
+  else if (t.dataset.l) set(db, t.dataset.l, t.value.split('\n').map(x => x.trim()).filter(Boolean));
+  else return;
+  mark();
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.t) { tab = t.dataset.t; return render(); }
+  const a = t.dataset.a, i = +t.dataset.i, s = db.students[stu];
+  const ch = () => { mark(); render(); };
+  switch (a) {
+    case 'rq': return reqOp(t.dataset.id, t.dataset.s);
+    case 'enroll': { const r = db.requests.find(x => x.id === t.dataset.id); db.students[r.user] = { name: r.name || 'Ученик', sub: { name: 'Абонемент', ar: '', total: 8, left: 8, expires: plus(60) }, lessons: [] }; stu = r.user; tab = 'stud'; toast('Ученик добавлен. Заполните абонемент'); return ch(); }
+    case 'day': { const d = +t.dataset.d, o = db.slots.offDays; db.slots.offDays = o.includes(d) ? o.filter(x => x !== d) : [...o, d]; return ch(); }
+    case 'block': { const d = $('#bd').value, tm = $('#bt').value; if (!d || !tm) return toast('Выберите дату и время'); db.slots.blocked.push(d + ' ' + tm); return ch(); }
+    case 'unblock': db.slots.blocked.splice(i, 1); return ch();
+    case 'addf': db.formats.push({ id: 'f' + Date.now().toString(36), name: 'Новый формат', ar: '', note: '' }); return ch();
+    case 'delf': db.formats.splice(i, 1); return ch();
+    case 'pick': stu = t.dataset.id; return render();
+    case 'adds': { const id = $('#nid').value.trim(); if (!/^\w+$/.test(id) || db.students[id]) return toast('Введите уникальный Telegram ID'); db.students[id] = { name: $('#nn').value.trim() || 'Ученик', sub: { name: 'Абонемент', ar: '', total: 8, left: 8, expires: plus(60) }, lessons: [] }; stu = id; return ch(); }
+    case 'left': s.sub.left = Math.max(0, (+s.sub.left || 0) + +t.dataset.v); return ch();
+    case 'addl': (s.lessons = s.lessons || []).push({ id: 'l' + Date.now().toString(36), date: plus(1), time: '18:00', title: 'Новый урок', ar: '', fmt: '', who: '' }); return ch();
+    case 'dell': s.lessons.splice(i, 1); return ch();
+    case 'dels': return ask('Удалить ученика вместе с уроками?', () => { delete db.students[stu]; stu = null; ch(); });
+    case 'faqadd': db.faq.push({ q: 'Новый вопрос', a: '' }); return ch();
+    case 'faqdel': db.faq.splice(i, 1); return ch();
+    case 'faqup': if (i > 0) { [db.faq[i - 1], db.faq[i]] = [db.faq[i], db.faq[i - 1]]; ch(); } return;
+    case 'exp': { const { requests, ...c } = db; $('#bk').value = JSON.stringify(c); return; }
+    case 'imp': try { const c = JSON.parse($('#bk').value); db = { ...db, ...c, requests: db.requests }; toast('Загружено. Нажмите «Сохранить»'); return ch(); } catch (x) { return toast('Это не похоже на копию настроек'); }
+  }
+});
+$('#sv').addEventListener('click', save);
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+(async () => {
+  let raw = null;
+  try { raw = API_ON ? await api('/api/admin') : JSON.parse(localStorage.getItem(KEY)); }
+  catch (e) { $('#v').innerHTML = '<div class="empty">Нет доступа. Панель открывается только у преподавателя, чей Telegram ID указан на сервере.</div>'; $('#bar').remove(); return; }
+  db = { ...structuredClone(DEF), ...(raw || {}) };
+  if (API_ON && !(raw && raw.students)) db.students = {};
+  db.slots = { times: [], offDays: [], blocked: [], ...db.slots };
+  db.requests = db.requests || [];
+  render();
+})();
+})();
+</script>
+</body>
+</html>
